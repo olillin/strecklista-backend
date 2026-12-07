@@ -20,6 +20,7 @@ model Group {
   transactions Transaction[]
 
   apiClients    ApiClient[]
+
 }
 
 model User {
@@ -35,6 +36,9 @@ model User {
   favoriteItems FavoriteItem[]
 
   apiClients    ApiClient[]
+
+  pushSubscriptions PushSubscription[]
+  pushPreference    PushPreference?
 }
 
 model GroupUser {
@@ -194,4 +198,40 @@ model ApiClient {
   description String? @db.VarChar(255)
 
   createdTransactions Transaction[] @relation("CreatedByClientTransactions")
+}
+
+model PushPreference {
+  userId Int  @id
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  purchases Boolean @default(true)
+  deposits  Boolean @default(true)
+}
+
+model PushSubscription {
+  id       Int    @id @default(autoincrement())
+  userId   Int
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint String @unique @db.VarChar(2048)
+  p256dh   String @db.VarChar(128)
+  auth     String @db.VarChar(128)
+
+  deliveries PushDelivery[]
+
+  @@index([userId])
+}
+
+model PushDelivery {
+  id             Int              @id @default(autoincrement())
+  subscriptionId Int
+  subscription   PushSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  transactionId  Int
+  groupId        Int
+  type           TransactionType
+  attempts       Int              @default(0)
+  availableAt    DateTime         @default(now()) @db.Timestamptz
+  failedAt       DateTime?        @db.Timestamptz
+
+  @@unique([subscriptionId, transactionId])
+  @@index([failedAt, availableAt])
 }

@@ -10,6 +10,7 @@ import {
     checkExact,
     check,
 } from 'express-validator'
+import { ECDH } from 'node:crypto'
 import { getGroupId, verifyToken } from '@/lib/token.js'
 import {
     ApiError,
@@ -41,6 +42,7 @@ import type {
     Middleware,
     Request,
 } from 'express-validator/lib/base.js'
+import { isAllowedPushEndpoint } from '@/services/pushService.js'
 
 /**
  * Get the group of a request.
@@ -506,6 +508,68 @@ export const token = () => [
 ]
 
 export const getUser = () => []
+
+export const getPushConfig = () => []
+
+function isPushKey(value: unknown, length: number): boolean {
+    return (
+        typeof value === 'string' &&
+        /^[A-Za-z0-9_-]+$/.test(value) &&
+        Buffer.from(value, 'base64url').length === length &&
+        Buffer.from(value, 'base64url').toString('base64url') === value
+    )
+}
+
+function isPushPublicKey(value: unknown): boolean {
+    if (!isPushKey(value, 65) || typeof value !== 'string') return false
+    try {
+        ECDH.convertKey(Buffer.from(value, 'base64url'), 'prime256v1')
+        return true
+    } catch {
+        return false
+    }
+}
+
+export const postPushSubscription = () => [
+    checkExact([
+        body('endpoint')
+            .exists()
+            .withMessage(ApiError.InvalidPushSubscription)
+            .isString()
+            .withMessage(ApiError.InvalidPushSubscription)
+            .isLength({ max: 2048 })
+            .withMessage(ApiError.InvalidPushSubscription)
+            .custom(isAllowedPushEndpoint)
+            .withMessage(ApiError.InvalidPushSubscription),
+        body('keys.p256dh')
+            .exists()
+            .withMessage(ApiError.InvalidPushSubscription)
+            .custom(isPushPublicKey)
+            .withMessage(ApiError.InvalidPushSubscription),
+        body('keys.auth')
+            .exists()
+            .withMessage(ApiError.InvalidPushSubscription)
+            .custom(value => isPushKey(value, 16))
+            .withMessage(ApiError.InvalidPushSubscription),
+        body('expirationTime')
+            .optional({ values: 'null' })
+            .custom(value => Number.isSafeInteger(value) && value >= 0)
+            .withMessage(ApiError.InvalidPushSubscription),
+    ]),
+]
+
+export const deletePushSubscription = () => [
+    param('id').exists().isInt({ min: 1 }),
+]
+
+export const getPushPreferences = () => []
+
+export const patchPushPreferences = () => [
+    checkExact([
+        body('purchases').optional().isBoolean({ strict: true }),
+        body('deposits').optional().isBoolean({ strict: true }),
+    ]),
+]
 
 export const getGroup = () => []
 

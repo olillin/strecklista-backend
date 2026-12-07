@@ -22,6 +22,10 @@ export interface EnvironmentVariables {
     TRUST_PROXY: string
 
     CURRENT_VERSION: string
+
+    VAPID_PUBLIC_KEY?: string
+    VAPID_PRIVATE_KEY?: string
+    VAPID_SUBJECT?: string
 }
 
 // Remove 'optional' attributes from a type's properties
@@ -40,6 +44,9 @@ export const DEFAULT_ENVIRONMENT = {
     TRUST_PROXY: 'false',
 
     CURRENT_VERSION: 'UNKNOWN',
+    VAPID_PUBLIC_KEY: '',
+    VAPID_PRIVATE_KEY: '',
+    VAPID_SUBJECT: '',
 } as const satisfies Partial<Concrete<EnvironmentVariables>>
 
 export function withDefaults(

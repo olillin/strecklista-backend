@@ -77,6 +77,19 @@ development data with the seed:
 pnpm prisma:seed
 ```
 
+### Web Push integration tests
+
+Use a dedicated disposable PostgreSQL database: these tests write data and
+temporarily add a database constraint. Apply the migrations to it first, then
+run the tests with its URL:
+
+```shell
+DATABASE_URL="<test database URL>" pnpm exec prisma migrate deploy
+PUSH_TEST_DATABASE_URL="<test database URL>" pnpm test:push
+```
+
+Push delivery is mocked; no notifications are sent to external services.
+
 ## Configuration
 
 See [DEPLOYMENT](./docs/DEPLOYMENT.md) for more info about configuring the

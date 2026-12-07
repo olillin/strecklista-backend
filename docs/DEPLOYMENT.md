@@ -109,6 +109,26 @@ the `.env` you created earlier. See the list of available settings below.
 | ------------ | ------ | ------- | -------------------------------------------------- |
 | DATABASE_URL | string |         | The URL Prisma will use to connect to the databsae |
 
+### Web Push
+
+Web Push is disabled unless all three settings below are provided. Generate a
+key pair once with `pnpm exec web-push generate-vapid-keys`, keep the private
+key secret, and use the same pair across all server instances. Apply database
+migrations before starting the updated server. The worker runs in each server
+instance and coordinates delivery through PostgreSQL.
+
+| Name              | Description                                                     |
+| ----------------- | --------------------------------------------------------------- |
+| VAPID_PUBLIC_KEY  | URL-safe base64 public key shared with the web client           |
+| VAPID_PRIVATE_KEY | Private key; use a secret or `VAPID_PRIVATE_KEY_FILE`           |
+| VAPID_SUBJECT     | Contact URI, such as `mailto:admin@example.com` or an HTTPS URL |
+
+Changing the key pair requires clients to unsubscribe and subscribe again.
+If push is disabled, transactions continue normally but notifications are not
+queued. Delivery is best-effort and may be duplicated; failures are logged and
+retried up to five times. Failed deliveries remain in `PushDelivery` with
+`failedAt` set. Expired subscriptions are removed automatically.
+
 > [!IMPORTANT]
 > When using Docker Compose in production make sure that the password in
 > `DATABASE_URL` matches the `POSTGRES_PASSWORD` of the `db` service.

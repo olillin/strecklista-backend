@@ -19,3 +19,10 @@ export { default as getGroupClient } from './getGroupClient.js'
 export { default as getGroupClientList } from './getGroupClientList.js'
 export { default as postGroupClient } from './postGroupClient.js'
 export { default as deleteGroupClient } from './deleteGroupClient.js'
+export {
+    getPushConfig,
+    postPushSubscription,
+    deletePushSubscription,
+    getPushPreferences,
+    patchPushPreferences,
+} from './push.js'

@@ -30,6 +30,11 @@ async function createApiRouter(): Promise<Router> {
      */
     const routes: [Method, string, HandlerName | ErrorResolvable, Scope?][] = [
         ['get', '/user', 'getUser'],
+        ['get', '/user/push/config', 'getPushConfig'],
+        ['post', '/user/push/subscription', 'postPushSubscription'],
+        ['delete', '/user/push/subscription/:id', 'deletePushSubscription'],
+        ['get', '/user/push/preferences', 'getPushPreferences'],
+        ['patch', '/user/push/preferences', 'patchPushPreferences'],
         ['get', '/group', 'getGroup', 'group.read'],
         ['get', '/group/member/:id', 'getGroupMember', 'group.read'],
         ['put', '/group/member/:id', 'putGroupMember'],

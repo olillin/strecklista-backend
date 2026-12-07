@@ -79,6 +79,7 @@ export enum ApiError {
 
     // Create client
     NoScope,
+    InvalidPushSubscription,
 }
 
 function err(code: number, message: string): ErrorDefinition {
@@ -202,6 +203,7 @@ const errorDefinitions: { [key in ApiError]: ErrorDefinition } = {
 
     // Create client
     [ApiError.NoScope]: err(400, 'Client must have at least one scope'),
+    [ApiError.InvalidPushSubscription]: err(400, 'Invalid push subscription'),
 }
 
 export function getErrorDefinition(error: ApiError): ErrorDefinition {

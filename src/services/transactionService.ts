@@ -1,5 +1,6 @@
 import { isValidComment } from '@/util/helpers.js'
 import { prisma } from '@/lib/prisma.js'
+import { enqueueTransactionPush } from '@/services/pushService.js'
 import {
     getBareItem,
     getExternalCreatePurchasedItem,
@@ -353,21 +354,32 @@ export async function createDeposit(
         comment = null
     }
 
-    const transaction: TransactionData = await prisma.transaction.create({
-        data: {
-            type: 'DEPOSIT',
-            groupId: groupId,
-            createdByUserId: createdBy.userId ?? Prisma.skip,
-            createdByClientId: createdBy.clientId ?? Prisma.skip,
-            comment: comment,
-            deposit: {
-                create: {
-                    createdForId: createdFor,
-                    total: total,
+    const transaction: TransactionData = await prisma.$transaction(async tx => {
+        const created = await tx.transaction.create({
+            data: {
+                type: 'DEPOSIT',
+                groupId: groupId,
+                createdByUserId: createdBy.userId ?? Prisma.skip,
+                createdByClientId: createdBy.clientId ?? Prisma.skip,
+                comment: comment,
+                deposit: {
+                    create: {
+                        createdForId: createdFor,
+                        total: total,
+                    },
                 },
             },
-        },
-        select: selectTransactionData,
+            select: selectTransactionData,
+        })
+        await enqueueTransactionPush(
+            tx,
+            created.id,
+            groupId,
+            'DEPOSIT',
+            createdFor,
+            createdBy
+        )
+        return created
     })
 
     return parseTransaction(transaction) as Deposit
@@ -415,25 +427,36 @@ export async function createPurchase(
         })
     )
 
-    const transaction: TransactionData = await prisma.transaction.create({
-        data: {
-            type: 'PURCHASE',
-            groupId: groupId,
-            createdByUserId: createdBy.userId ?? Prisma.skip,
-            createdByClientId: createdBy.clientId ?? Prisma.skip,
-            comment: comment,
-            purchase: {
-                create: {
-                    createdForId: createdFor,
-                    items: {
-                        createMany: {
-                            data: purchasedItems,
+    const transaction: TransactionData = await prisma.$transaction(async tx => {
+        const created = await tx.transaction.create({
+            data: {
+                type: 'PURCHASE',
+                groupId: groupId,
+                createdByUserId: createdBy.userId ?? Prisma.skip,
+                createdByClientId: createdBy.clientId ?? Prisma.skip,
+                comment: comment,
+                purchase: {
+                    create: {
+                        createdForId: createdFor,
+                        items: {
+                            createMany: {
+                                data: purchasedItems,
+                            },
                         },
                     },
                 },
             },
-        },
-        select: selectTransactionData,
+            select: selectTransactionData,
+        })
+        await enqueueTransactionPush(
+            tx,
+            created.id,
+            groupId,
+            'PURCHASE',
+            createdFor,
+            createdBy
+        )
+        return created
     })
 
     return parseTransaction(transaction) as Purchase

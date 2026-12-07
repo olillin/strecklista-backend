@@ -11,6 +11,7 @@ import appendHeader from '@/middleware/setHeader.js'
 import cors, { type CorsOptions } from 'cors'
 import createOAuth2Router from '@/routers/oauth2.js'
 import createPublicRouter from './routers/public.js'
+import { startPushWorker } from '@/services/pushService.js'
 
 const exposeCors =
     env.EXPOSE_CORS.toLowerCase() === 'true' || env.EXPOSE_CORS === '1'
@@ -65,6 +66,7 @@ async function main() {
     })
 
     app.listen(parseInt(env.PORT))
+    startPushWorker()
     console.log(`Listening on port ${env.PORT}`)
 }
 

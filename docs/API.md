@@ -53,12 +53,46 @@
    4.21 [DELETE /group/client/\<id\>](#delete-group-clientid)
    4.22 [GET /meta](#get-meta)
    4.22 [GET /health](#get-health)
+   4.23 [Web Push](#web-push)
 
 ## General
 
 ### API Endpoints
 
 All endpoints in this file are relative to <https://strecklista.chalmers.it/api>
+
+### Web Push
+
+Push endpoints require a user token; group client tokens cannot manage them.
+They use the authenticated user across all groups. Push is optional: config and
+subscription registration return 503 when it is not configured.
+
+- `GET /user/push/config` returns `{ "data": { "publicKey": "..." } }`.
+- `POST /user/push/subscription` accepts a browser subscription as JSON:
+  `{ "endpoint": "https://...", "keys": { "p256dh": "...", "auth": "..." }, "expirationTime": null }`.
+  `expirationTime` is optional. It returns `{ "data": { "id": 1 } }` with
+  status 201, or 200 when refreshing the same user's subscription. An endpoint
+  registered to another user returns 409. Save the ID for removal.
+- `DELETE /user/push/subscription/<id>` removes the current user's subscription
+  and returns 204, including when it does not exist. Remove it on logout and
+  also call the browser subscription's `unsubscribe()`.
+- `GET /user/push/preferences` returns
+  `{ "data": { "purchases": true, "deposits": true } }`.
+  `PATCH /user/push/preferences` accepts either or both boolean properties.
+  Both default to true after the user opts in by registering a subscription.
+
+Only HTTPS endpoints from FCM, Mozilla Web Push, and Apple Web Push are
+accepted. The frontend must request permission in response to a user action,
+register a service worker, and subscribe with the public VAPID key. iOS and
+iPadOS require an installed Home Screen web app.
+
+Purchases and deposits registered by someone else, including a group client,
+enqueue a notification for the recipient's registered devices. Actions made by
+the recipient are not notified. Notifications are generic and carry `title`,
+`body`, `groupId`, `transactionId`, and `type` (`purchase` or `deposit`); the
+service worker can use the IDs to open the corresponding view and deduplicate
+notifications. Delivery is not guaranteed. Removed transactions, disabled
+categories, and users no longer in the group are skipped before delivery.
 
 ### API Responses
 
